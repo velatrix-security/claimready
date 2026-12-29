@@ -30,7 +30,7 @@ jobs:
         run: |
           python -m claimready catalog verify
           python -m claimready doctor
-          python -m claimready demo --output-dir ./ci-demo-reports
+          python -m claimready demo --out ./ci-demo-reports
 
   portal-build:
     runs-on: ubuntu-latest
