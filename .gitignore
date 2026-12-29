@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+build/
+dist/
+
+# ClaimReady outputs, backups, and sensitive runtime data
+reports/
+backups/
+history/
+*.csv
+*.xlsx
+*.sarif.json
+*.manifest.sha256.json
+!tests/fixtures/*
+
+# Environment and secrets
+.env
+.env.*
+*.pem
+*.key
+secrets/
+
+# Node / Amplify Portal
+node_modules/
+amplify-app/node_modules/
+amplify-app/dist/
+amplify-app/.env*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

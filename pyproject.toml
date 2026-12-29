@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claimready"
+version = "1.0.0"
+description = "ClaimReady - Enterprise Healthcare Claim Scrubber & Denial Recovery Engine"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "ClaimReady Contributors" }]
+keywords = ["healthcare", "rcm", "claims", "edi-837", "edi-835", "ncci", "carc", "denial-recovery", "hipaa"]
+dependencies = [
+    "PyYAML>=6.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+claimready = "claimready.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["claimready*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

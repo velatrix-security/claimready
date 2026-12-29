@@ -1,0 +1,357 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  ClaimReady HIPAA-Aligned Enterprise RCM Platform Stack.
+  Provisions KMS CMK encryption, private S3 portal bucket with CloudFront OAC,
+  Amazon Cognito User Pool (RCMAdmins / RCMViewers) with OAuth 2.0 PKCE public client,
+  API Gateway HTTP API with Cognito JWT Authorizer, configurable CloudWatch Logs group,
+  DynamoDB RCM trends table, and EventBridge scheduled batch trigger.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, staging, prod]
+  AdminEmail:
+    Type: String
+    Description: Email address for the initial RCMAdmins Cognito user.
+  CloudWatchLogGroupName:
+    Type: String
+    Default: /claimready/platform
+    Description: Configurable Amazon CloudWatch Logs group name for authentication and API audit logs.
+  ScheduleExpression:
+    Type: String
+    Default: "cron(0 6 * * ? *)"
+    Description: EventBridge schedule for automated daily RCM trend aggregation (UTC).
+  VpcId:
+    Type: String
+    Default: ""
+    Description: Optional isolated VPC ID for private backend deployment.
+  CustomDomainName:
+    Type: String
+    Default: claim.velatrix.io
+    Description: Optional custom subdomain for the CloudFront portal (e.g. claim.velatrix.io).
+  AcmCertificateArn:
+    Type: String
+    Default: ""
+    Description: Optional us-east-1 ACM wildcard cert ARN for *.velatrix.io.
+  Route53HostedZoneId:
+    Type: String
+    Default: ""
+    Description: Optional Route 53 Hosted Zone ID; leave empty when using Cloudflare DNS.
+
+Conditions:
+  HasCustomDomain: !And
+    - !Not [!Equals [!Ref CustomDomainName, ""]]
+    - !Not [!Equals [!Ref AcmCertificateArn, ""]]
+  CreateRoute53Record: !And
+    - !Condition HasCustomDomain
+    - !Not [!Equals [!Ref Route53HostedZoneId, ""]]
+
+Resources:
+  ClaimReadyKmsKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: ClaimReady HIPAA-aligned CMK for S3, DynamoDB, and CloudWatch Logs encryption
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: EnableRootPermissions
+            Effect: Allow
+            Principal:
+              AWS: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+            Action: "kms:*"
+            Resource: "*"
+          - Sid: AllowCloudWatchLogsUse
+            Effect: Allow
+            Principal:
+              Service: !Sub "logs.${AWS::Region}.amazonaws.com"
+            Action:
+              - "kms:Encrypt*"
+              - "kms:Decrypt*"
+              - "kms:ReEncrypt*"
+              - "kms:GenerateDataKey*"
+              - "kms:Describe*"
+            Resource: "*"
+
+  PlatformLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Ref CloudWatchLogGroupName
+      RetentionInDays: 365
+      KmsKeyId: !GetAtt ClaimReadyKmsKey.Arn
+
+  PortalBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt ClaimReadyKmsKey.Arn
+            BucketKeyEnabled: true
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+
+  PortalOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  PortalDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        PriceClass: PriceClass_100
+        Aliases: !If
+          - HasCustomDomain
+          - - !Ref CustomDomainName
+          - !Ref AWS::NoValue
+        ViewerCertificate: !If
+          - HasCustomDomain
+          - AcmCertificateArn: !Ref AcmCertificateArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - !Ref AWS::NoValue
+        Origins:
+          - Id: S3PortalOrigin
+            DomainName: !GetAtt PortalBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt PortalOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: S3PortalOrigin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+
+  PortalDnsRecord:
+    Type: AWS::Route53::RecordSet
+    Condition: CreateRoute53Record
+    Properties:
+      HostedZoneId: !Ref Route53HostedZoneId
+      Name: !Ref CustomDomainName
+      Type: A
+      AliasTarget:
+        HostedZoneId: Z2FDTNDATAQYW2
+        DNSName: !GetAtt PortalDistribution.DomainName
+
+  PortalBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PortalBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontOACRead
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: "s3:GetObject"
+            Resource: !Sub "${PortalBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                "AWS:SourceArn": !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${PortalDistribution}"
+          - Sid: EnforceTLSOnly
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt PortalBucket.Arn
+              - !Sub "${PortalBucket.Arn}/*"
+            Condition:
+              Bool:
+                "aws:SecureTransport": "false"
+
+  RcmUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${AWS::StackName}-users"
+      AutoVerifiedAttributes: [email]
+      UsernameAttributes: [email]
+      MfaConfiguration: OPTIONAL
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+
+  RcmUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub "${AWS::StackName}-${AWS::AccountId}"
+      UserPoolId: !Ref RcmUserPool
+
+  RcmUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub "${AWS::StackName}-spa-pkce"
+      UserPoolId: !Ref RcmUserPool
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email, profile]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs:
+        - !Sub "https://${PortalDistribution.DomainName}/"
+        - !If [HasCustomDomain, !Sub "https://${CustomDomainName}/callback", !Ref AWS::NoValue]
+        - !If [HasCustomDomain, !Sub "https://${CustomDomainName}/", !Ref AWS::NoValue]
+        - "http://localhost:5173/"
+      LogoutURLs:
+        - !Sub "https://${PortalDistribution.DomainName}/"
+        - !If [HasCustomDomain, !Sub "https://${CustomDomainName}/", !Ref AWS::NoValue]
+        - "http://localhost:5173/"
+      ExplicitAuthFlows:
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  RcmAdminsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: RCMAdmins
+      Description: ClaimReady RCM administrators authorized for remediation and exception approval
+      UserPoolId: !Ref RcmUserPool
+
+  RcmViewersGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: RCMViewers
+      Description: Read-only access to ClaimReady dashboards and denial recovery queues
+      UserPoolId: !Ref RcmUserPool
+
+  InitialAdminUser:
+    Type: AWS::Cognito::UserPoolUser
+    Properties:
+      UserPoolId: !Ref RcmUserPool
+      Username: !Ref AdminEmail
+      DesiredDeliveryMediums: [EMAIL]
+      UserAttributes:
+        - Name: email
+          Value: !Ref AdminEmail
+        - Name: email_verified
+          Value: "true"
+
+  InitialAdminMembership:
+    Type: AWS::Cognito::UserPoolUserToGroupAttachment
+    DependsOn:
+      - InitialAdminUser
+      - RcmAdminsGroup
+    Properties:
+      GroupName: RCMAdmins
+      Username: !Ref AdminEmail
+      UserPoolId: !Ref RcmUserPool
+
+  RcmTrendsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-rcm-trends"
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !GetAtt ClaimReadyKmsKey.Arn
+      AttributeDefinitions:
+        - AttributeName: practice_id
+          AttributeType: S
+        - AttributeName: assessment_ts
+          AttributeType: S
+      KeySchema:
+        - AttributeName: practice_id
+          KeyType: HASH
+        - AttributeName: assessment_ts
+          KeyType: RANGE
+
+  RcmHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${AWS::StackName}-api"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub "https://${PortalDistribution.DomainName}"
+          - !If [HasCustomDomain, !Sub "https://${CustomDomainName}", !Ref AWS::NoValue]
+          - "http://localhost:5173"
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Authorization, Content-Type]
+
+  RcmJwtAuthorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref RcmHttpApi
+      AuthorizerType: JWT
+      IdentitySource:
+        - "$request.header.Authorization"
+      Name: CognitoJwtAuthorizer
+      JwtConfiguration:
+        Audience:
+          - !Ref RcmUserPoolClient
+        Issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${RcmUserPool}"
+
+  RcmApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref RcmHttpApi
+      StageName: !Ref EnvironmentName
+      AutoDeploy: true
+      AccessLogSettings:
+        DestinationArn: !GetAtt PlatformLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","method":"$context.httpMethod","path":"$context.path","status":"$context.status","latencyMs":"$context.responseLatency"}'
+
+  ScheduledAuditRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${AWS::StackName}-daily-rcm-schedule"
+      Description: Scheduled daily trigger for de-identified RCM trend aggregation
+      ScheduleExpression: !Ref ScheduleExpression
+      State: ENABLED
+
+Outputs:
+  PortalBucketName:
+    Value: !Ref PortalBucket
+  CloudFrontUrl:
+    Value: !Sub "https://${PortalDistribution.DomainName}"
+  CustomPortalUrl:
+    Value: !If [HasCustomDomain, !Sub "https://${CustomDomainName}", !Sub "https://${PortalDistribution.DomainName}"]
+  CloudFrontCnameTarget:
+    Value: !GetAtt PortalDistribution.DomainName
+  CognitoUserPoolId:
+    Value: !Ref RcmUserPool
+  CognitoClientId:
+    Value: !Ref RcmUserPoolClient
+  CognitoDomainUrl:
+    Value: !Sub "https://${RcmUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com"
+  ApiEndpointUrl:
+    Value: !Sub "https://${RcmHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}"
+  TrendsTableName:
+    Value: !Ref RcmTrendsTable
+  CloudWatchLogGroup:
+    Value: !Ref PlatformLogGroup
+  KmsKeyArn:
+    Value: !GetAtt ClaimReadyKmsKey.Arn

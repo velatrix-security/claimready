@@ -1,0 +1,446 @@
+{
+  "schema_version": "1.0.0",
+  "catalog_id": "claimready-rcm-kb-2026.1",
+  "last_updated": "2026-01-15",
+  "regulatory_sources": [
+    "CMS National Correct Coding Initiative (NCCI) Policy Manual",
+    "X12 Claim Adjustment Reason Codes (CARC) and Remittance Advice Remark Codes (RARC)",
+    "42 CFR Part 405 Subpart I (Medicare Redeterminations and Appeals)",
+    "ERISA 29 CFR 2560.503-1 (Commercial Claims Procedure and Internal Appeals)",
+    "Social Security Act Section 1862(a)(1)(A) (Medical Necessity)",
+    "HIPAA Administrative Simplification 45 CFR Part 162 (EDI 837/835)"
+  ],
+  "carc_codes": {
+    "CO-4": {
+      "code": "CO-4",
+      "group": "CO",
+      "reason_number": "4",
+      "title": "Procedure code inconsistent with modifier or required modifier missing",
+      "category": "CODING_MODIFIER",
+      "recoverable": true,
+      "recovery_probability": 0.88,
+      "typical_rarc": ["N362", "M76"],
+      "root_cause": "Billed CPT/HCPCS code requires an accompanying modifier (e.g., 25, 59, XE/XS/XP/XU) or carries an invalid modifier for the procedure.",
+      "remediation_action": "Validate clinical documentation for separate E/M or distinct procedural service, append the appropriate modifier, and submit a corrected claim (frequency code 7).",
+      "appeal_template_id": "APPEAL-MODIFIER-CORRECTION"
+    },
+    "CO-11": {
+      "code": "CO-11",
+      "group": "CO",
+      "reason_number": "11",
+      "title": "Diagnosis is inconsistent with the procedure",
+      "category": "MEDICAL_NECESSITY_CODING",
+      "recoverable": true,
+      "recovery_probability": 0.82,
+      "typical_rarc": ["N386", "M76"],
+      "root_cause": "Submitted ICD-10-CM diagnosis code does not support the billed CPT/HCPCS procedure under payer LCD/NCD coverage policy.",
+      "remediation_action": "Review provider encounter note for documented clinical signs/symptoms, update diagnosis pointer to a covered ICD-10-CM code if supported by the chart, and resubmit.",
+      "appeal_template_id": "APPEAL-MEDICAL-NECESSITY"
+    },
+    "CO-16": {
+      "code": "CO-16",
+      "group": "CO",
+      "reason_number": "16",
+      "title": "Claim/service lacks information or has submission/billing error",
+      "category": "FRONT_END_SCRUB",
+      "recoverable": true,
+      "recovery_probability": 0.92,
+      "typical_rarc": ["MA130", "N382"],
+      "root_cause": "Missing rendering/referring NPI, invalid taxonomy, incomplete subscriber info, or missing required attachment/remark.",
+      "remediation_action": "Supply the missing demographic, NPI, or clinical attachment identified by the companion RARC code and resubmit.",
+      "appeal_template_id": "APPEAL-MISSING-INFO"
+    },
+    "CO-18": {
+      "code": "CO-18",
+      "group": "CO",
+      "reason_number": "18",
+      "title": "Exact duplicate claim/service",
+      "category": "DUPLICATE_SUBMISSION",
+      "recoverable": false,
+      "recovery_probability": 0.15,
+      "typical_rarc": ["N522"],
+      "root_cause": "Claim matches an earlier submission for the same patient, DOS, provider, and CPT code without distinct repeat-procedure documentation.",
+      "remediation_action": "Verify payment status of the original claim. If truly duplicate, write off or void. Only appeal with modifier 76/77/59/XE if a distinct repeat session occurred.",
+      "appeal_template_id": "APPEAL-DISTINCT-REPEAT"
+    },
+    "CO-29": {
+      "code": "CO-29",
+      "group": "CO",
+      "reason_number": "29",
+      "title": "The time limit for filing has expired",
+      "category": "TIMELY_FILING",
+      "recoverable": false,
+      "recovery_probability": 0.25,
+      "typical_rarc": ["N211"],
+      "root_cause": "Claim was received by the payer after the contractual or statutory timely filing deadline from Date of Service.",
+      "remediation_action": "Only recoverable if clearinghouse 277CA acceptance proof, prior payer EOB, or retroactive eligibility proof demonstrates timely initial submission; otherwise write off.",
+      "appeal_template_id": "APPEAL-TIMELY-FILING-PROOF"
+    },
+    "CO-50": {
+      "code": "CO-50",
+      "group": "CO",
+      "reason_number": "50",
+      "title": "Non-covered service because not deemed a medical necessity by payer",
+      "category": "MEDICAL_NECESSITY",
+      "recoverable": true,
+      "recovery_probability": 0.72,
+      "typical_rarc": ["N386", "N435"],
+      "root_cause": "Payer medical policy or LCD/NCD criteria were not demonstrated in the submitted claim or clinical documentation.",
+      "remediation_action": "Compile signed clinical progress notes, diagnostic results, and peer-reviewed or LCD policy citations demonstrating medical necessity and file a formal Level 1 appeal.",
+      "appeal_template_id": "APPEAL-MEDICAL-NECESSITY"
+    },
+    "CO-97": {
+      "code": "CO-97",
+      "group": "CO",
+      "reason_number": "97",
+      "title": "Benefit for this service is included in the payment for another service",
+      "category": "NCCI_BUNDLING",
+      "recoverable": true,
+      "recovery_probability": 0.78,
+      "typical_rarc": ["N19", "M15"],
+      "root_cause": "NCCI Procedure-to-Procedure (PTP) bundling edit triggered without a valid distinct procedural service modifier (59, XE, XS, XP, XU).",
+      "remediation_action": "Confirm NCCI modifier indicator equals 1 and chart supports separate encounter, organ/structure, or practitioner; append X{E,S,P,U} or 59 and appeal with operative/procedure note.",
+      "appeal_template_id": "APPEAL-NCCI-UNBUNDLING"
+    },
+    "PR-1": {
+      "code": "PR-1",
+      "group": "PR",
+      "reason_number": "1",
+      "title": "Deductible Amount",
+      "category": "PATIENT_RESPONSIBILITY",
+      "recoverable": false,
+      "recovery_probability": 0.0,
+      "typical_rarc": [],
+      "root_cause": "Valid payer adjudication assigning billed allowed amount to the patient annual deductible.",
+      "remediation_action": "Do not appeal to payer. Bill secondary insurance if active or transfer balance to patient statement workflow.",
+      "appeal_template_id": "NONE-PATIENT-BILLING"
+    },
+    "OA-23": {
+      "code": "OA-23",
+      "group": "OA",
+      "reason_number": "23",
+      "title": "The impact of prior payer(s) adjudication including payments and/or adjustments",
+      "category": "COORDINATION_OF_BENEFITS",
+      "recoverable": true,
+      "recovery_probability": 0.65,
+      "typical_rarc": ["N479"],
+      "root_cause": "Secondary payer adjudication missing primary EOB/ERA CAS segments or primary payer coordination-of-benefits mismatch.",
+      "remediation_action": "Attach complete primary payer 835 ERA/EOB showing exact contractual adjustments and patient responsibility, then resubmit secondary claim.",
+      "appeal_template_id": "APPEAL-COB-PRIMARY-EOB"
+    }
+  },
+  "rarc_codes": {
+    "N362": "The number of days or units of service exceeds our acceptable maximum.",
+    "M76": "Missing/incomplete/invalid diagnosis or condition.",
+    "N386": "This decision was based on a National Coverage Determination (NCD) or Local Coverage Determination (LCD).",
+    "MA130": "Your claim contains incomplete and/or invalid information, and no appeal rights are afforded because the claim is unprocessable.",
+    "N382": "Missing/incomplete/invalid patient identifier.",
+    "N19": "Procedure code incidental to primary procedure.",
+    "M15": "Separately billed services/tests have been bundled as they are considered components of the same procedure.",
+    "N435": "Exceeds number/frequency approved/allowed within time period without support documentation.",
+    "N211": "You may not appeal this decision without proof of timely filing.",
+    "N479": "Missing Explanation of Benefits (coordination of benefits or Medicare Secondary Payer).",
+    "N522": "Duplicate of a claim processed, or to be processed, as a crossover claim."
+  },
+  "ncci_ptp_edits": [
+    {
+      "edit_id": "NCCI-001",
+      "column1_cpt": "29881",
+      "column2_cpt": "29877",
+      "modifier_indicator": "0",
+      "allowed_modifiers": [],
+      "description": "Knee arthroscopy meniscectomy (29881) includes chondroplasty (29877); modifier override not permitted (indicator 0)."
+    },
+    {
+      "edit_id": "NCCI-002",
+      "column1_cpt": "45385",
+      "column2_cpt": "45380",
+      "modifier_indicator": "1",
+      "allowed_modifiers": ["59", "XS", "XU"],
+      "description": "Colonoscopy with snare removal (45385) bundles biopsy (45380) unless performed on a separate lesion/site with modifier XS or 59."
+    },
+    {
+      "edit_id": "NCCI-003",
+      "column1_cpt": "20610",
+      "column2_cpt": "76942",
+      "modifier_indicator": "0",
+      "allowed_modifiers": [],
+      "description": "Major joint arthrocentesis/injection without ultrasound (20610) cannot be billed with ultrasound guidance (76942); use 20611 instead."
+    },
+    {
+      "edit_id": "NCCI-004",
+      "column1_cpt": "93000",
+      "column2_cpt": "93010",
+      "modifier_indicator": "0",
+      "allowed_modifiers": [],
+      "description": "Complete ECG (93000) includes interpretation and report (93010); cannot be unbundled."
+    },
+    {
+      "edit_id": "NCCI-005",
+      "column1_cpt": "11721",
+      "column2_cpt": "11056",
+      "modifier_indicator": "1",
+      "allowed_modifiers": ["59", "XS", "XU"],
+      "description": "Nail debridement (11721) and paring of hyperkeratotic lesions (11056) require distinct anatomical site modifier (XS/59)."
+    },
+    {
+      "edit_id": "NCCI-006",
+      "column1_cpt": "D2740",
+      "column2_cpt": "D2950",
+      "modifier_indicator": "1",
+      "allowed_modifiers": ["59", "XS"],
+      "description": "Porcelain/ceramic crown (D2740) often bundles core buildup (D2950) unless radiographic documentation supports structural necessity."
+    }
+  ],
+  "modifier_rules": {
+    "25": {
+      "code": "25",
+      "name": "Significant, Separately Identifiable E/M Service by Same Physician on Same Day",
+      "required_when": "E/M code (99202-99215) billed on same DOS with a minor procedure (global period 0 or 10 days).",
+      "em_cpt_prefixes": ["99202", "99203", "99204", "99205", "99212", "99213", "99214", "99215"],
+      "minor_procedure_cpts": ["20610", "20611", "11721", "17000", "17110", "69210", "96372", "36415"]
+    },
+    "59": {
+      "code": "59",
+      "name": "Distinct Procedural Service",
+      "guidance": "Use only when a more specific X{E,S,P,U} modifier does not apply and NCCI modifier indicator is 1."
+    },
+    "XE": {
+      "code": "XE",
+      "name": "Separate Encounter",
+      "guidance": "A service that is distinct because it occurred during a separate encounter."
+    },
+    "XS": {
+      "code": "XS",
+      "name": "Separate Structure",
+      "guidance": "A service that is distinct because it was performed on a separate organ/structure."
+    },
+    "XP": {
+      "code": "XP",
+      "name": "Separate Practitioner",
+      "guidance": "A service that is distinct because it was performed by a different practitioner."
+    },
+    "XU": {
+      "code": "XU",
+      "name": "Unusual Non-Overlapping Service",
+      "guidance": "A service that is distinct because it does not overlap usual components of the main service."
+    }
+  },
+  "medical_necessity_rules": [
+    {
+      "rule_id": "MEDNEC-001",
+      "cpt_code": "70553",
+      "description": "MRI Brain with and without contrast",
+      "allowed_icd10_prefixes": ["G40", "G43", "G45", "I63", "C71", "R51", "R42", "S06"],
+      "policy_reference": "CMS LCD L33428 - Brain MRI Medical Necessity"
+    },
+    {
+      "rule_id": "MEDNEC-002",
+      "cpt_code": "93306",
+      "description": "Transthoracic Echocardiography complete with Doppler",
+      "allowed_icd10_prefixes": ["I10", "I25", "I48", "I50", "I34", "I35", "R06", "R07", "R00"],
+      "policy_reference": "CMS LCD L33767 - Transthoracic Echocardiography"
+    },
+    {
+      "rule_id": "MEDNEC-003",
+      "cpt_code": "82306",
+      "description": "Vitamin D 25-hydroxy assay",
+      "allowed_icd10_prefixes": ["E55", "M80", "M81", "N18", "K90", "E21"],
+      "policy_reference": "CMS LCD L34658 - Vitamin D Assay Testing (Routine Z00.00 screening non-covered)"
+    },
+    {
+      "rule_id": "MEDNEC-004",
+      "cpt_code": "74177",
+      "description": "CT Abdomen and Pelvis with contrast",
+      "allowed_icd10_prefixes": ["R10", "K35", "K57", "K80", "N20", "C18", "K56"],
+      "policy_reference": "Commercial Radiology Utilization Policy RAD-410"
+    },
+    {
+      "rule_id": "MEDNEC-005",
+      "cpt_code": "96413",
+      "description": "Chemotherapy / Biologic IV infusion initial hour",
+      "allowed_icd10_prefixes": ["C", "M05", "M06", "K50", "K51", "L40", "G35"],
+      "policy_reference": "CMS NCD 110.21 / Commercial Specialty Drug Infusion Policy"
+    },
+    {
+      "rule_id": "MEDNEC-006",
+      "cpt_code": "D2740",
+      "description": "Crown - porcelain/ceramic substrate",
+      "allowed_icd10_prefixes": ["K02", "K03", "S02", "K08"],
+      "policy_reference": "ADA/Commercial Dental Prosthodontic Necessity Guidelines"
+    }
+  ],
+  "timely_filing_limits": {
+    "Medicare": {
+      "initial_filing_days": 365,
+      "appeal_filing_days": 120,
+      "regulatory_citation": "42 CFR 424.44 (1 calendar year filing) and 42 CFR 405.942 (120-day redetermination)"
+    },
+    "Commercial": {
+      "initial_filing_days": 90,
+      "appeal_filing_days": 180,
+      "regulatory_citation": "Standard Commercial Provider Agreement (90-day timely filing) and ERISA 29 CFR 2560.503-1 (180-day internal appeal)"
+    },
+    "Medicaid": {
+      "initial_filing_days": 180,
+      "appeal_filing_days": 90,
+      "regulatory_citation": "State Medicaid Provider Manual (180-day initial filing, 90-day reconsideration)"
+    },
+    "Medicare Advantage": {
+      "initial_filing_days": 180,
+      "appeal_filing_days": 60,
+      "regulatory_citation": "42 CFR 422.582 (60-day Medicare Advantage organization reconsideration)"
+    },
+    "TRICARE": {
+      "initial_filing_days": 365,
+      "appeal_filing_days": 90,
+      "regulatory_citation": "32 CFR 199.7 (1-year timely filing) and 32 CFR 199.10 (90-day reconsideration)"
+    }
+  },
+  "prior_auth_triggers": {
+    "70553": {
+      "cpt_code": "70553",
+      "description": "MRI Brain w/ and w/o contrast",
+      "payer_classes": ["Commercial", "Medicare Advantage", "Medicaid"],
+      "average_denial_amount_usd": 1450.0
+    },
+    "74177": {
+      "cpt_code": "74177",
+      "description": "CT Abdomen & Pelvis w/ contrast",
+      "payer_classes": ["Commercial", "Medicare Advantage"],
+      "average_denial_amount_usd": 1200.0
+    },
+    "29881": {
+      "cpt_code": "29881",
+      "description": "Knee arthroscopy with meniscectomy",
+      "payer_classes": ["Commercial", "Medicare Advantage", "Medicaid"],
+      "average_denial_amount_usd": 3850.0
+    },
+    "96413": {
+      "cpt_code": "96413",
+      "description": "Biologic/Chemo IV infusion initial hour",
+      "payer_classes": ["Commercial", "Medicare Advantage", "Medicaid"],
+      "average_denial_amount_usd": 2900.0
+    },
+    "D2740": {
+      "cpt_code": "D2740",
+      "description": "Porcelain/ceramic dental crown",
+      "payer_classes": ["Commercial", "Medicaid"],
+      "average_denial_amount_usd": 1150.0
+    },
+    "D6010": {
+      "cpt_code": "D6010",
+      "description": "Surgical placement of implant body",
+      "payer_classes": ["Commercial", "Medicaid"],
+      "average_denial_amount_usd": 2400.0
+    }
+  },
+  "appeal_templates": {
+    "APPEAL-MODIFIER-CORRECTION": {
+      "template_id": "APPEAL-MODIFIER-CORRECTION",
+      "title": "Level 1 Appeal / Corrected Claim - Modifier Substantiation (CO-4)",
+      "regulatory_citations": [
+        "CMS NCCI Policy Manual, Chapter 1 (General Correct Coding Policies)",
+        "CPT Assistant Modifier 25 / 59 / X{E,S,P,U} Guidelines",
+        "ERISA 29 CFR 2560.503-1"
+      ],
+      "required_attachments": [
+        "Signed provider encounter note showing distinct E/M or procedural documentation",
+        "Corrected CMS-1500 / 837P (Claim Frequency Code 7) with verified modifier",
+        "Copy of original remittance advice (835 ERA)"
+      ],
+      "body_template": "Re: Formal Appeal & Corrected Claim Submission - Claim {claim_id} (Payer: {payer_name}, DOS: {dos}, CPT: {cpt_codes}, Billed: ${billed_amount:.2f})\n\nDear Claims Appeals Department,\n\nWe respectfully request reconsideration of the CO-4 denial for Claim {claim_id}. Per CMS NCCI Policy Manual Chapter 1 and CPT coding guidelines, the clinical documentation enclosed demonstrates a significant, separately identifiable service warranting modifier correction ({recommended_action}).\n\nRegulatory Basis: {citations}.\nRequested Action: Reprocess Claim {claim_id} and remit contractual reimbursement of ${recoverable_amount:.2f}."
+    },
+    "APPEAL-MEDICAL-NECESSITY": {
+      "template_id": "APPEAL-MEDICAL-NECESSITY",
+      "title": "Level 1 Clinical Appeal - Medical Necessity & LCD/NCD Alignment (CO-11 / CO-50)",
+      "regulatory_citations": [
+        "Social Security Act Section 1862(a)(1)(A) (Reasonable and Necessary Services)",
+        "42 CFR 405.940 (Right to Redetermination)",
+        "ERISA 29 CFR 2560.503-1(h) (Full and Fair Review)"
+      ],
+      "required_attachments": [
+        "Complete signed progress notes and clinical history",
+        "Relevant lab/imaging/diagnostic reports supporting ICD-10-CM code(s)",
+        "Highlighted excerpt of applicable CMS LCD/NCD or clinical society guideline"
+      ],
+      "body_template": "Re: Level 1 Medical Necessity Appeal - Claim {claim_id} (Payer: {payer_name}, DOS: {dos}, CPT: {cpt_codes}, ICD-10: {icd10_codes})\n\nDear Medical Review & Appeals Department,\n\nWe formally appeal the {carc_code} medical necessity denial for Claim {claim_id} in the amount of ${billed_amount:.2f}. Under Social Security Act Section 1862(a)(1)(A) and ERISA 29 CFR 2560.503-1, the enclosed clinical documentation establishes medical necessity for CPT {cpt_codes} based on documented clinical findings.\n\nCorrective Summary: {recommended_action}\nRegulatory Basis: {citations}.\nRequested Action: Overturn the denial and remit ${recoverable_amount:.2f}."
+    },
+    "APPEAL-NCCI-UNBUNDLING": {
+      "template_id": "APPEAL-NCCI-UNBUNDLING",
+      "title": "Level 1 Coding Appeal - NCCI Distinct Procedural Service (CO-97)",
+      "regulatory_citations": [
+        "CMS NCCI Policy Manual, Chapter 1, Section E (Modifiers and Modifier Indicators)",
+        "42 CFR 405.940"
+      ],
+      "required_attachments": [
+        "Operative or procedure report identifying distinct anatomical site/lesion/session",
+        "Corrected claim with appropriate X{E,S,P,U} or 59 modifier",
+        "Original 835 ERA"
+      ],
+      "body_template": "Re: NCCI Unbundling Appeal - Claim {claim_id} (Payer: {payer_name}, DOS: {dos}, CPT: {cpt_codes})\n\nDear Claims Review Department,\n\nClaim {claim_id} was denied under CO-97 as bundled. The NCCI PTP edit carries modifier indicator 1, permitting separate reimbursement when performed on a distinct site or encounter. The attached procedure report confirms distinct procedural performance.\n\nCorrective Summary: {recommended_action}\nRegulatory Basis: {citations}.\nRequested Action: Reprocess and remit ${recoverable_amount:.2f}."
+    },
+    "APPEAL-MISSING-INFO": {
+      "template_id": "APPEAL-MISSING-INFO",
+      "title": "Corrected Claim Submission - Missing/Incomplete Information (CO-16)",
+      "regulatory_citations": [
+        "HIPAA 45 CFR Part 162 (X12 837/835 Implementation Guides)",
+        "CMS Claims Processing Manual, Chapter 1"
+      ],
+      "required_attachments": [
+        "Corrected 837P/837D claim with validated NPI, taxonomy, and required fields",
+        "Supporting clinical attachment referenced in RARC"
+      ],
+      "body_template": "Re: Corrected Claim Resubmission - Claim {claim_id} (Payer: {payer_name}, DOS: {dos})\n\nDear Claims Processing Department,\n\nClaim {claim_id} was rejected/denied under CO-16 for incomplete claim information. We have corrected the missing data elements ({recommended_action}) and enclose the complete claim for adjudication.\n\nRequested Action: Adjudicate and remit ${recoverable_amount:.2f}."
+    },
+    "APPEAL-COB-PRIMARY-EOB": {
+      "template_id": "APPEAL-COB-PRIMARY-EOB",
+      "title": "Secondary Payer Resubmission - Coordination of Benefits (OA-23)",
+      "regulatory_citations": [
+        "HIPAA 45 CFR 162.1102 (COB 837/835 Segment Standards)",
+        "NAIC Coordination of Benefits Model Regulation"
+      ],
+      "required_attachments": [
+        "Primary payer 835 ERA / Explanation of Benefits showing CAS adjustments",
+        "Secondary claim with populated SVD/CAS loops"
+      ],
+      "body_template": "Re: Secondary Payer COB Resubmission - Claim {claim_id} (Payer: {payer_name}, DOS: {dos})\n\nDear Coordination of Benefits Unit,\n\nEnclosed is the primary payer Explanation of Benefits for Claim {claim_id} resolving OA-23. Please adjudicate secondary benefits and remit the remaining eligible balance of ${recoverable_amount:.2f}."
+    },
+    "APPEAL-TIMELY-FILING-PROOF": {
+      "template_id": "APPEAL-TIMELY-FILING-PROOF",
+      "title": "Timely Filing Reconsideration with Clearinghouse Proof (CO-29)",
+      "regulatory_citations": [
+        "42 CFR 424.44 (Timely Filing Exceptions)",
+        "Provider Agreement Timely Filing Proof Clause"
+      ],
+      "required_attachments": [
+        "Original clearinghouse 277CA acceptance report with timestamp",
+        "Prior payer EOB or retroactive eligibility notice (if applicable)"
+      ],
+      "body_template": "Re: Timely Filing Reconsideration - Claim {claim_id} (Payer: {payer_name}, DOS: {dos})\n\nDear Appeals Department,\n\nIf clearinghouse 277CA acceptance proof confirms original transmission prior to the contractual filing deadline, we request waiver of CO-29 and adjudication of Claim {claim_id}."
+    },
+    "APPEAL-DISTINCT-REPEAT": {
+      "template_id": "APPEAL-DISTINCT-REPEAT",
+      "title": "Distinct Repeat Service Verification (CO-18)",
+      "regulatory_citations": [
+        "CMS Claims Processing Manual, Chapter 1 (Duplicate Claim Edits)"
+      ],
+      "required_attachments": [
+        "Time-stamped clinical notes for both separate sessions",
+        "Corrected claim with modifier 76/77/XE if distinct"
+      ],
+      "body_template": "Re: Duplicate Review - Claim {claim_id} (Payer: {payer_name}, DOS: {dos})\n\nDear Claims Review Department,\n\nVerify whether Claim {claim_id} represents a distinct repeat service; if not distinct, void/write off internally."
+    },
+    "NONE-PATIENT-BILLING": {
+      "template_id": "NONE-PATIENT-BILLING",
+      "title": "Non-Appealable Patient Responsibility Transfer (PR-1)",
+      "regulatory_citations": [
+        "Plan Benefit Design / Patient Financial Responsibility Policy"
+      ],
+      "required_attachments": [
+        "Payer 835 ERA showing deductible allocation"
+      ],
+      "body_template": "Internal RCM Notice: Claim {claim_id} adjudicated to patient deductible (PR-1). Do not appeal to payer; route to secondary payer or patient billing statement."
+    }
+  }
+}

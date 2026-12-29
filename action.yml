@@ -1,0 +1,63 @@
+name: "ClaimReady RCM Rule-Pack & Batch Validator"
+description: "Verify ClaimReady RCM knowledge base integrity and run PHI-safe deterministic claim batch scrubbing with SARIF 2.1.0 output."
+author: "ClaimReady Contributors"
+
+inputs:
+  claims_file:
+    description: "Optional path to a CSV, JSON, or EDI 837/835 claim batch file. If omitted, runs synthetic demo validation."
+    required: false
+    default: ""
+  practice_name:
+    description: "Practice or billing group name for report headers."
+    required: false
+    default: "CI Validation Practice"
+  exceptions_file:
+    description: "Optional path to audited payer-contract exceptions YAML/JSON file."
+    required: false
+    default: ""
+  output_dir:
+    description: "Directory where timestamped reports and SARIF artifacts are written."
+    required: false
+    default: "reports"
+  python_version:
+    description: "Python version to use."
+    required: false
+    default: "3.11"
+
+outputs:
+  output_dir:
+    description: "Directory containing generated ClaimReady reports and SARIF."
+    value: ${{ inputs.output_dir }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python_version }}
+
+    - name: Install ClaimReady
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e "${{ github.action_path }}"
+
+    - name: Verify RCM Knowledge Base Catalog
+      shell: bash
+      run: |
+        claimready catalog verify
+        claimready doctor
+
+    - name: Run ClaimReady Scrubbing Validation
+      shell: bash
+      run: |
+        if [ -n "${{ inputs.claims_file }}" ]; then
+          EXC_FLAG=""
+          if [ -n "${{ inputs.exceptions_file }}" ]; then
+            EXC_FLAG="--exceptions ${{ inputs.exceptions_file }}"
+          fi
+          claimready scan --input "${{ inputs.claims_file }}" --practice "${{ inputs.practice_name }}" --out-dir "${{ inputs.output_dir }}" ${EXC_FLAG}
+        else
+          claimready demo --practice "${{ inputs.practice_name }}" --out-dir "${{ inputs.output_dir }}"
+        fi
