@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://claim.velatrix.io/sitemap.xml

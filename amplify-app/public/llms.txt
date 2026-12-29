@@ -1,0 +1,19 @@
+# ClaimReady (claim.velatrix.io)
+
+> ClaimReady (claim.velatrix.io) is a zero-PHI-egress healthcare revenue cycle engine that scrubs EDI 837/835 and CSV claim batches against NCCI bundling, modifier, medical necessity, and timely filing rules while generating payer-cited CARC denial appeal packets.
+
+## Key Capabilities
+- Pre-submission NCCI PTP bundling, Modifier 25/59/X{E,S,P,U}, CPT-to-ICD-10 medical necessity, and timely-filing scrubbing.
+- PHI-safe SHA-256 hashing and self-hosted HIPAA VPC deployment so patient data never leaves clinic control.
+- Automated CARC/RARC denial recovery queue with payer appeal deadlines and regulatory-cited appeal packets.
+
+## Delivery Channels
+- Standalone CLI (Python 3.10+, Windows PowerShell 5.1, Bash/CloudShell)
+- Hosted HTTPS Web Portal (Cloudflare Pages or self-hosted AWS CloudFront + Amazon Cognito PKCE)
+- CI/CD Reusable GitHub Action (OASIS SARIF 2.1.0 gating)
+- Model Context Protocol (MCP) JSON-RPC 2.0 Server + Portable AI Agent Skills
+
+## Links
+- Primary URL: https://claim.velatrix.io/
+- Umbrella Suite: https://velatrix.io/
+- Source & Documentation: https://github.com/velatrix-security
